@@ -92,8 +92,10 @@ describe("SummarizePage", () => {
     expect(button("Resumir")).toBeDisabled();
   });
 
-  it("muestra el error, bloquea la entrada y al descartarlo limpia todo", async () => {
-    mockSummarize.mockRejectedValue(new Error("fallo del servidor"));
+  it("muestra el error, bloquea la entrada y al descartarlo conserva el texto", async () => {
+    mockSummarize
+      .mockRejectedValueOnce(new Error("fallo del servidor"))
+      .mockResolvedValueOnce({ summary: "Resumen listo." });
     const user = userEvent.setup();
     render(<SummarizePage />);
 
@@ -105,7 +107,14 @@ describe("SummarizePage", () => {
 
     await user.click(button("Descartar error"));
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    expect(input()).toHaveValue("");
+    expect(input()).toHaveValue("texto");
     expect(input()).toBeEnabled();
+    expect(output()).toHaveValue("");
+    expect(button("Resumir")).toBeEnabled();
+
+    // Se puede reintentar con el mismo texto sin volver a pegarlo.
+    await user.click(button("Resumir"));
+    expect(await screen.findByDisplayValue("Resumen listo.")).toBe(output());
+    expect(mockSummarize).toHaveBeenNthCalledWith(2, { text: "texto", max_words: 10 });
   });
 });

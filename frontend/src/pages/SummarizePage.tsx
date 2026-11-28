@@ -42,7 +42,7 @@ export default function SummarizePage() {
         </button>
       </div>
 
-      <SummaryOutput summary={visibleSummary} loading={loading} error={error} onDismissError={clear} />
+      <SummaryOutput summary={visibleSummary} loading={loading} error={error} onDismissError={reset} />
 
       <div className="row">
         <button
