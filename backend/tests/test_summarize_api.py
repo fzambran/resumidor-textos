@@ -23,12 +23,30 @@ def test_summarize_ok(monkeypatch):
 def test_summarize_rechaza_texto_vacio():
     response = client.post("/api/summarize", json={"text": ""})
     assert response.status_code == 422
+    assert response.json() == {"detail": "Escribe o pega un texto para resumir."}
+
+
+def test_summarize_rechaza_texto_demasiado_largo():
+    response = client.post("/api/summarize", json={"text": "a" * 500_001})
+    assert response.status_code == 422
+    assert response.json() == {
+        "detail": "El texto es demasiado largo: el máximo es 500.000 caracteres."
+    }
 
 
 def test_summarize_rechaza_largo_fuera_de_rango():
     for max_words in (0, 101):
         response = client.post("/api/summarize", json={"text": "Hola", "max_words": max_words})
         assert response.status_code == 422
+        assert response.json() == {
+            "detail": "El largo del resumen debe estar entre 1 y 100 palabras."
+        }
+
+
+def test_summarize_rechaza_solicitud_mal_formada():
+    response = client.post("/api/summarize", json={"max_words": 10})
+    assert response.status_code == 422
+    assert response.json() == {"detail": "La solicitud no es válida."}
 
 
 def test_summarize_error_de_negocio(monkeypatch):
