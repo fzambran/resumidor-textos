@@ -9,7 +9,6 @@ SYSTEM_PROMPT = (
 )
 
 
-
 class SummarizerError(Exception):
     """Error de negocio al generar un resumen (se traduce a HTTP en la capa de rutas)."""
 

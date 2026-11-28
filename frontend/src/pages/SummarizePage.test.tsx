@@ -109,6 +109,7 @@ describe("SummarizePage", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(input()).toHaveValue("texto");
     expect(input()).toBeEnabled();
+    expect(input()).toHaveFocus();
     expect(output()).toHaveValue("");
     expect(button("Resumir")).toBeEnabled();
 

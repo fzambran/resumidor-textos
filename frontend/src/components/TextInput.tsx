@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
 
 interface Props {
   value: string;
@@ -6,8 +6,13 @@ interface Props {
   onChange: (value: string) => void;
 }
 
-export default function TextInput({ value, disabled, onChange }: Props) {
+// Expone el <textarea> para que la página pueda devolverle el foco (p. ej. al descartar un error).
+const TextInput = forwardRef<HTMLTextAreaElement, Props>(function TextInput(
+  { value, disabled, onChange },
+  forwardedRef,
+) {
   const ref = useRef<HTMLTextAreaElement>(null);
+  useImperativeHandle(forwardedRef, () => ref.current!, []);
 
   useEffect(() => ref.current?.focus(), []);
 
@@ -30,4 +35,6 @@ export default function TextInput({ value, disabled, onChange }: Props) {
       aria-label="Texto a resumir"
     />
   );
-}
+});
+
+export default TextInput;

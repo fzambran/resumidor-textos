@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import LengthSlider from "../components/LengthSlider";
 import SummaryOutput from "../components/SummaryOutput";
 import TextInput from "../components/TextInput";
@@ -13,6 +14,7 @@ export default function SummarizePage() {
   const [maxWords, setMaxWords] = useState(DEFAULT_WORDS);
   const { summary, error, loading, summarize, reset } = useSummarize();
   const { status: copyStatus, copy } = useCopyToClipboard();
+  const inputRef = useRef<HTMLTextAreaElement>(null);
 
   const hasText = text.trim() !== "";
   // Con el cuadro de entrada vacío se vuelve a mostrar "Ver resumen aquí".
@@ -24,11 +26,18 @@ export default function SummarizePage() {
     reset();
   }
 
+  function dismissError() {
+    // Con el error activo el cuadro está deshabilitado y no admite foco: flushSync
+    // aplica el cambio de estado (y lo habilita) antes de enfocarlo.
+    flushSync(reset);
+    inputRef.current?.focus();
+  }
+
   return (
     <main className="page">
       <h1 className="title">Resumidor</h1>
 
-      <TextInput value={text} disabled={busy} onChange={setText} />
+      <TextInput ref={inputRef} value={text} disabled={busy} onChange={setText} />
 
       <div className="row">
         <LengthSlider value={maxWords} disabled={!hasText || busy} onChange={setMaxWords} />
@@ -42,7 +51,7 @@ export default function SummarizePage() {
         </button>
       </div>
 
-      <SummaryOutput summary={visibleSummary} loading={loading} error={error} onDismissError={reset} />
+      <SummaryOutput summary={visibleSummary} loading={loading} error={error} onDismissError={dismissError} />
 
       <div className="row">
         <button
