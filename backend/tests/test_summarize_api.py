@@ -26,6 +26,26 @@ def test_summarize_rechaza_texto_vacio():
     assert response.json() == {"detail": "Escribe o pega un texto para resumir."}
 
 
+def test_summarize_rechaza_texto_con_solo_espacios(monkeypatch):
+    async def must_not_be_called(text, max_words):
+        raise AssertionError("no debe llamarse a Claude con un texto en blanco")
+
+    monkeypatch.setattr(summarizer, "summarize", must_not_be_called)
+    for text in (" ", "   ", "\n\t \r\n"):
+        response = client.post("/api/summarize", json={"text": text})
+        assert response.status_code == 422
+        assert response.json() == {"detail": "Escribe o pega un texto para resumir."}
+
+
+def test_summarize_acepta_texto_con_espacios_alrededor(monkeypatch):
+    async def fake_summarize(text, max_words):
+        return "ok"
+
+    monkeypatch.setattr(summarizer, "summarize", fake_summarize)
+    response = client.post("/api/summarize", json={"text": "  Hola mundo \n"})
+    assert response.status_code == 200
+
+
 def test_summarize_rechaza_texto_demasiado_largo():
     response = client.post("/api/summarize", json={"text": "a" * 500_001})
     assert response.status_code == 422

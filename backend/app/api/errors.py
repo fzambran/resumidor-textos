@@ -16,7 +16,7 @@ def validation_message(exc: RequestValidationError) -> str:
     kind = error["type"]
 
     if field == "text":
-        if kind == "string_too_short":
+        if kind in ("string_too_short", "text_blank"):
             return "Escribe o pega un texto para resumir."
         if kind == "string_too_long":
             return (
