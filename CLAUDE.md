@@ -53,3 +53,24 @@ Flujo de una petición: `TextInput` → hook `useSummarize` → `services/api.ts
 - Vitest con jsdom y Testing Library (configurado en `vite.config.ts`, setup en `src/test/setup.ts`). Los tests van junto a cada archivo (`*.test.ts(x)`).
 - `SummarizePage.test.tsx` cubre las reglas del diseño de la UI y hace `vi.mock("../services/api")`, así que nunca llama al backend.
 - `userEvent.setup()` instala un portapapeles simulado; para probar "Pegar", leer con `navigator.clipboard.readText()`.
+
+## Commits
+
+Un hook `Stop` (`.claude/hooks/exigir-commit.sh`) impide terminar una respuesta con cambios sin commitear. Cada cambio debe quedar documentado así:
+
+- Formato Conventional Commits en español: `tipo(alcance): resumen breve` (máx. ~70 caracteres, en imperativo).
+  - Tipos: `feat`, `fix`, `refactor`, `docs`, `test`, `style`, `chore`.
+  - Alcances habituales: `backend`, `frontend`, `api`, `ui`, `summarizer`, `config`.
+- Cuerpo obligatorio (2–4 líneas): qué cambió y por qué. Si cambia el contrato API, mencionarlo.
+- Un commit por cambio lógico; si una respuesta toca cosas no relacionadas, separarlas en varios commits.
+- Nunca incluir `.env` ni claves; no usar `git add -f` ni `git push --force`.
+- Después del commit, hacer `git push` a la rama actual.
+
+Ejemplo:
+
+```
+feat(api): agregar límite de longitud al texto de entrada
+
+Se valida que el texto no supere 20.000 caracteres antes de llamar
+a la Claude API, para evitar errores por exceso de tokens y costos.
+```
