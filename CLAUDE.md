@@ -74,3 +74,5 @@ feat(api): agregar límite de longitud al texto de entrada
 Se valida que el texto no supere 20.000 caracteres antes de llamar
 a la Claude API, para evitar errores por exceso de tokens y costos.
 ```
+## Idioma
+- Responde en español. Textos en pantalla en español de Chile, salvo que se indique otro idioma.
