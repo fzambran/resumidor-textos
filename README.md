@@ -1,0 +1,168 @@
+# Resumidor de textos
+
+Aplicación web para resumir textos con la API de Claude. Pegas un texto, eliges el largo del resumen (de 1 a 100 palabras) y la app devuelve un resumen en el mismo idioma del original, listo para copiar.
+
+## Funcionalidades
+
+- Resumen con un largo máximo elegido con una barra (1–100 palabras, 10 por defecto).
+- Botón **Pegar** que copia el resumen al portapapeles.
+- Botón **Borrar** que limpia el texto y el resumen.
+- Mensajes de error claros en español (sin conexión, servidor caído, texto vacío o demasiado largo, etc.). Al descartar un error se conserva el texto para reintentar.
+- La clave de la API de Claude vive solo en el servidor: el navegador nunca habla directamente con Claude.
+
+## Arquitectura
+
+Monorepo con dos partes independientes:
+
+| Parte | Tecnología | Carpeta |
+|---|---|---|
+| Frontend | React 18 + TypeScript + Vite | `frontend/` |
+| Backend | Python + FastAPI, dependencias con [`uv`](https://docs.astral.sh/uv/) | `backend/` |
+
+Flujo de una petición:
+
+```
+Navegador (React)                 Backend (FastAPI)                      Claude
+TextInput → useSummarize → api.ts ──POST /api/summarize──► ruta ──► summarizer.py ──► API de Claude
+                    ▲                                                     │
+                    └──────────────── { "summary": "..." } ◄──────────────┘
+```
+
+- En desarrollo, el servidor de Vite (`:5173`) redirige `/api` al backend (`:8000`), así que el frontend usa rutas relativas.
+- El backend valida la petición con Pydantic, llama a Claude con streaming y traduce los errores a respuestas HTTP con un mensaje legible (`detail`).
+
+### Contrato de la API
+
+`POST /api/summarize`
+
+```json
+// Petición
+{ "text": "Texto a resumir…", "max_words": 10 }
+
+// Respuesta 200
+{ "summary": "Resumen del texto." }
+
+// Respuesta de error (422, 429, 500, 502)
+{ "detail": "Mensaje legible para el usuario." }
+```
+
+| Campo | Regla |
+|---|---|
+| `text` | Obligatorio, no puede estar en blanco, máximo 500.000 caracteres |
+| `max_words` | Entero entre 1 y 100 (por defecto 10) |
+
+El contrato está definido en `backend/app/schemas/summarize.py` y `frontend/src/types/summary.ts`; si cambias uno, actualiza el otro.
+
+`GET /api/health` responde `{ "status": "ok" }`.
+
+## Requisitos
+
+- **Python 3.11+** y **uv**.
+- **Node.js 22** (el repositorio incluye `.nvmrc`; con nvm basta `nvm use`).
+- Una **clave de la API de Anthropic** ([console.anthropic.com](https://console.anthropic.com) → API Keys).
+
+## Configuración
+
+1. Copia el archivo de ejemplo en la raíz del repositorio:
+
+   ```bash
+   cp .env.example .env
+   ```
+
+2. Escribe tu clave en `.env` (este archivo no se versiona):
+
+   ```
+   ANTHROPIC_API_KEY=sk-ant-...
+   ```
+
+Variables disponibles:
+
+| Variable | Dónde | Por defecto | Descripción |
+|---|---|---|---|
+| `ANTHROPIC_API_KEY` | backend | — | Clave de la API de Claude (obligatoria, salvo que uses un perfil de `ant auth login`) |
+| `CLAUDE_MODEL` | backend | `claude-opus-5-5` | Modelo que genera los resúmenes |
+| `SUMMARY_EFFORT` | backend | `low` | Profundidad del razonamiento: `low`, `medium`, `high`, `xhigh`, `max` |
+| `CORS_ORIGINS` | backend | `["http://localhost:5173"]` | Orígenes permitidos para llamar a la API (lista en formato JSON) |
+| `VITE_API_URL` | frontend (build) | vacío | URL del backend en producción; en desarrollo se usa el proxy de Vite |
+
+## Puesta en marcha (desarrollo)
+
+Usa dos terminales.
+
+**Backend** (http://localhost:8000):
+
+```bash
+cd backend
+uv sync
+uv run uvicorn app.main:app --reload --port 8000
+```
+
+**Frontend** (http://localhost:5173):
+
+```bash
+cd frontend
+nvm use        # opcional, si usas nvm
+npm install
+npm run dev
+```
+
+Abre http://localhost:5173 en el navegador.
+
+## Tests y calidad
+
+Los tests nunca llaman a la API real de Claude.
+
+```bash
+# Backend (desde backend/)
+uv run pytest        # tests
+uv run ruff check .  # lint
+
+# Frontend (desde frontend/)
+npm test             # Vitest + jsdom + Testing Library
+npm run build        # comprobación de tipos (tsc) + build de producción
+```
+
+## Build de producción
+
+```bash
+cd frontend
+VITE_API_URL=https://tu-backend.example.com npm run build   # genera frontend/dist/
+```
+
+Sirve `frontend/dist/` como sitio estático y ejecuta el backend sin `--reload`, por ejemplo `uv run uvicorn app.main:app --host 0.0.0.0 --port 8000`. Agrega el dominio del frontend a `CORS_ORIGINS`.
+
+## Estructura del proyecto
+
+```
+resumidor-textos/
+├── .env.example              # plantilla de configuración
+├── backend/
+│   ├── app/
+│   │   ├── main.py           # app FastAPI, CORS y /api/health
+│   │   ├── config.py         # configuración leída del .env
+│   │   ├── api/
+│   │   │   ├── errors.py     # mensajes de error de validación
+│   │   │   └── routes/summarize.py   # POST /api/summarize
+│   │   ├── schemas/summarize.py      # contrato de la API (Pydantic)
+│   │   ├── services/summarizer.py    # llamada a Claude
+│   │   └── utils/text.py     # limpieza del texto
+│   └── tests/
+└── frontend/
+    └── src/
+        ├── pages/SummarizePage.tsx   # página única; mantiene el estado
+        ├── components/       # TextInput, LengthSlider, SummaryOutput
+        ├── hooks/            # useSummarize, useCopyToClipboard
+        ├── services/api.ts   # llamada al backend
+        ├── types/summary.ts  # contrato de la API (TypeScript)
+        └── index.css         # estilos
+```
+
+## Contribuir
+
+Los commits siguen [Conventional Commits](https://www.conventionalcommits.org/es/) en español, por ejemplo:
+
+```
+feat(api): agregar límite de longitud al texto de entrada
+```
+
+Las convenciones completas están en `CLAUDE.md`.
