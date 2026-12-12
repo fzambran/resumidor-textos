@@ -8,8 +8,9 @@ Aplicación web para resumir textos con la API de Claude. Pegas un texto, eliges
 
 - Resumen con un largo máximo elegido con una barra (1–100 palabras, 10 por defecto).
 - Botón **Pegar** que copia el resumen al portapapeles.
-- Botón **Borrar** que limpia el texto y el resumen.
-- Mensajes de error claros en español (sin conexión, servidor caído, texto vacío o demasiado largo, etc.). Al descartar un error se conserva el texto para reintentar.
+- Botón **Borrar** que limpia el texto y el resumen, y deja el cursor en el cuadro de texto.
+- Los botones que no se pueden usar (por ejemplo, con el cuadro de texto vacío) se ven en gris y toman su color cuando se habilitan.
+- Mensajes de error claros en español (sin conexión, servidor caído, texto vacío o demasiado largo, etc.). Al descartar un error se conserva el texto para reintentar y el cursor vuelve al cuadro de texto.
 - La clave de la API de Claude vive solo en el servidor: el navegador nunca habla directamente con Claude.
 
 ## Arquitectura
@@ -95,7 +96,7 @@ Usa dos terminales.
 
 ```bash
 cd backend
-uv sync
+uv sync                                            # opcional: uv run también sincroniza
 uv run uvicorn app.main:app --reload --port 8000
 ```
 
@@ -104,11 +105,13 @@ uv run uvicorn app.main:app --reload --port 8000
 ```bash
 cd frontend
 nvm use        # opcional, si usas nvm
-npm install
+npm install    # solo la primera vez o si cambian package.json o package-lock.json
 npm run dev
 ```
 
 Abre http://localhost:5173 en el navegador.
+
+Para detener cada servidor, presiona `Ctrl + C` en su terminal. Si cerraste la terminal y el puerto quedó ocupado, busca el proceso con `lsof -i :8000` (o `:5173`) y termínalo con `kill <PID>`.
 
 ## Tests y calidad
 
@@ -138,6 +141,9 @@ Sirve `frontend/dist/` como sitio estático y ejecuta el backend sin `--reload`,
 ```
 resumidor-textos/
 ├── .env.example              # plantilla de configuración
+├── .nvmrc                    # versión de Node (22)
+├── CLAUDE.md                 # guía para trabajar con Claude Code
+├── .claude/                  # permisos y hook que exige commits documentados
 ├── docs/PLAN.md              # plan para replicar el proyecto desde cero
 ├── backend/
 │   ├── app/
