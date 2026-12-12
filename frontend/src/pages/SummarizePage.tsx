@@ -24,6 +24,9 @@ export default function SummarizePage() {
   function clear() {
     setText("");
     reset();
+    // Al vaciarse la entrada, Borrar se deshabilita y perdería el foco:
+    // se devuelve al cuadro de texto para seguir escribiendo.
+    inputRef.current?.focus();
   }
 
   function dismissError() {

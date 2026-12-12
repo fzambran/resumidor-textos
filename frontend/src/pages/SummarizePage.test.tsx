@@ -77,6 +77,7 @@ describe("SummarizePage", () => {
 
     expect(input()).toHaveValue("");
     expect(output()).toHaveValue("");
+    expect(input()).toHaveFocus();
   });
 
   it("bloquea la entrada mientras carga", async () => {
