@@ -20,6 +20,9 @@
     --failed-background-color: #ffa3a3;
     --focus-color: #1d4f91;
     --disabled-color: #9aa1ab;
+    --disabled-button-background: #e5e7eb;
+    --disabled-button-text: #6b7280;
+    --disabled-button-border: #d1d5db;
     --radius: 14px;
 }
 
@@ -181,13 +184,11 @@ body {
     cursor: not-allowed;
 }
 
-.button-primary:disabled {
-    color: #ffffff;
-}
-
-.button-secondary:disabled,
-.button-danger:disabled {
-    color: var(--button-text-dark);
+/* Botones deshabilitados: gris sólido, sin transparencia, iguales para las tres variantes. */
+.button:disabled {
+    color: var(--disabled-button-text);
+    background: var(--disabled-button-background);
+    border-color: var(--disabled-button-border);
 }
 
 /* Pulgar de la barra */
