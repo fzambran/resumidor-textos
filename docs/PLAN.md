@@ -166,7 +166,9 @@ Para verificar: `uv run pytest` y `uv run ruff check .`.
   - Scripts: `dev` (`vite`), `build` (`tsc -b && vite build`), `preview` y `test` (`vitest run`).
   - Dependencias: `react` y `react-dom` 18.
   - Dependencias de desarrollo: `vite` 8, `@vitejs/plugin-react` 6, `typescript` 5, `vitest` 5, `jsdom`, `@testing-library/react`, `@testing-library/dom`, `@testing-library/jest-dom`, `@testing-library/user-event` y los `@types/react*`.
-- **`.nvmrc`:** en la raíz, con `22`.
+- **Versiones de Vite y Vitest:** se partió con Vite 5 y Vitest 2, y se subió a Vite 8, Vitest 5 y `@vitejs/plugin-react` 6 para corregir vulnerabilidades de desarrollo (entre ellas, una de esbuild que exponía el servidor de desarrollo a otros sitios). Conviene empezar directamente con estas versiones y verificar con `npm audit`.
+- **Lock:** versiona `package-lock.json`.
+- **`.nvmrc`:** en la raíz, con `22`. Se usa además `engines`, porque `.nvmrc` no admite rangos como `>=22`.
 - **`tsconfig.json`:** `strict`, `jsx: react-jsx`, `moduleResolution: bundler`, `noEmit` y `types: ["vite/client"]`.
 - **`vite.config.ts`:** importa `defineConfig` desde `vitest/config` y define:
   - `server.port: 5173`.
@@ -174,6 +176,7 @@ Para verificar: `uv run pytest` y `uv run ruff check .`.
   - `test: { environment: "jsdom", setupFiles: ["./src/test/setup.ts"] }`.
 - **`index.html`:** `lang="es"`, título "Resumidor" y la hoja normalize.css 8.0.1 desde un CDN.
 - **`src/test/setup.ts`:** importa `@testing-library/jest-dom/vitest`. En `afterEach` llama a `cleanup()`, `vi.restoreAllMocks()` y `vi.unstubAllGlobals()`. Sin `globals: true`, Testing Library no limpia el DOM por sí solo.
+- **Cuidado con Vitest 5:** si un `beforeEach` devuelve una función, Vitest la ejecuta como limpieza. Escribe los hooks con llaves (`beforeEach(() => { mock.mockReset(); })`), porque la forma corta devuelve el mock y lo ejecuta sin querer.
 
 ### 3.2 Estructura
 
@@ -233,6 +236,7 @@ Todos los estilos están en este archivo, con variables CSS en `:root`.
   | Borrar | rosa `#f4b6c2` (hover `#ee9dad`) | gris oscuro `#374151` | `#c23b3b` |
   | Deshabilitado (los tres) | gris sólido `#e5e7eb` | gris medio `#6b7280` | gris `#d1d5db` |
 
+- **Descartar error:** usa el mismo estilo que Pegar (`button-secondary`), así que también se ve celeste.
 - **Botones deshabilitados:** usan **colores sólidos, sin `opacity`**. Con transparencia, el texto se veía "detrás" del botón. El cursor `not-allowed` no basta como señal, porque no existe en pantallas táctiles.
 - **Foco visible:** `outline` de 3 px en `#1d4f91`.
 - **Pantallas de menos de 560 px:** las filas pasan a columna y los botones ocupan todo el ancho.
@@ -247,9 +251,9 @@ Los tests van junto a cada archivo (`*.test.ts(x)`). `SummarizePage.test.tsx` ha
 - El regreso al placeholder si se vacía la entrada.
 - Borrar, incluido el foco en la entrada.
 - El bloqueo durante la carga.
-- El error, con el texto conservado al descartarlo.
+- El error: bloquea la entrada y, al descartarlo, conserva el texto, devuelve el foco y permite reintentar con el mismo texto.
 
-Además, cada componente, `useCopyToClipboard` (con timers falsos) y `api.ts` (con `fetch` simulado) tienen sus propios tests.
+Además, cada componente tiene sus propios tests, al igual que `useCopyToClipboard` (con `vi.useFakeTimers()`) y `api.ts` (con `vi.stubGlobal("fetch", ...)`).
 
 Para verificar: `npm test` y `npm run build`.
 
@@ -308,9 +312,9 @@ VITE_API_URL=https://tu-backend.example.com npm run build   # genera frontend/di
 
 Este orden sigue la historia real del proyecto:
 
-1. Estructura inicial del monorepo (backend y frontend).
-2. Resumen por número de palabras e interfaz con barra.
-3. Pasar `ANTHROPIC_API_KEY` del `.env` al cliente y fijar `anthropic>=2.12`.
+1. Estructura inicial del monorepo (backend y frontend). La primera versión tenía un campo `length` con los valores corto, medio y largo.
+2. Resumen por número de palabras: `length` se reemplaza por `max_words` (1 a 100) y se arma la interfaz con barra, overlay y botones Pegar y Borrar.
+3. Pasar `ANTHROPIC_API_KEY` del `.env` al cliente, porque sin eso cada llamada fallaba con 500. Luego fijar `anthropic>=2.12`, la versión probada con `output_config` y `fallbacks`.
 4. Tests de los componentes del frontend y actualización a Vite 8 y Vitest 5.
 5. "Descartar error" que conserva el texto y devuelve el foco.
 6. Mensajes de error claros en español y rechazo de textos con solo espacios.
@@ -321,3 +325,7 @@ Este orden sigue la historia real del proyecto:
 11. `style(ui)`: colores sólidos y texto legible en los botones.
 12. `style(ui)`: botones deshabilitados en gris sólido.
 13. `fix(ui)`: devolver el foco al cuadro de texto al pulsar Borrar.
+14. `docs`: este plan de replicación.
+15. `docs`: enlace al plan desde el README.
+
+Los commits 1 a 6 son anteriores al hook `Stop` y no siguen Conventional Commits. Desde el 7 en adelante, sí.
