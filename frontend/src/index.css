@@ -9,11 +9,12 @@
     --output-background: #f7f8fa;
     --primary-color: #336fbd;
     --primary-hover: #285a9c;
-    --secondary-background: #ebf4ff;
-    --secondary-hover: #d6e8ff;
-    --danger-background: #f8cccc;
+    --secondary-background: #c2ddfa;
+    --secondary-hover: #a8cdf5;
+    --danger-background: #f4b6c2;
     --danger-border: #c23b3b;
-    --danger-hover: #f2b3b3;
+    --danger-hover: #ee9dad;
+    --button-text-dark: #374151;
     --slider-track: #d5d8de;
     --copied-background-color: #83f5bc;
     --failed-background-color: #ffa3a3;
@@ -137,7 +138,7 @@ body {
 }
 
 .button-secondary {
-    color: var(--text-color);
+    color: var(--button-text-dark);
     background: var(--secondary-background);
     border-color: var(--primary-color);
 }
@@ -147,7 +148,7 @@ body {
 }
 
 .button-danger {
-    color: var(--text-color);
+    color: var(--button-text-dark);
     background: var(--danger-background);
     border-color: var(--danger-border);
 }
@@ -180,12 +181,13 @@ body {
     cursor: not-allowed;
 }
 
-.button:disabled {
-    opacity: 0.55;
-}
-
 .button-primary:disabled {
     color: #ffffff;
+}
+
+.button-secondary:disabled,
+.button-danger:disabled {
+    color: var(--button-text-dark);
 }
 
 /* Pulgar de la barra */
