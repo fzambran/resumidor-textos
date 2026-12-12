@@ -2,6 +2,8 @@
 
 Aplicación web para resumir textos con la API de Claude. Pegas un texto, eliges el largo del resumen (de 1 a 100 palabras) y la app devuelve un resumen en el mismo idioma del original, listo para copiar.
 
+¿Quieres construirlo desde cero? Sigue el [plan de replicación](docs/PLAN.md), que explica paso a paso cómo se armó el proyecto.
+
 ## Funcionalidades
 
 - Resumen con un largo máximo elegido con una barra (1–100 palabras, 10 por defecto).
@@ -136,6 +138,7 @@ Sirve `frontend/dist/` como sitio estático y ejecuta el backend sin `--reload`,
 ```
 resumidor-textos/
 ├── .env.example              # plantilla de configuración
+├── docs/PLAN.md              # plan para replicar el proyecto desde cero
 ├── backend/
 │   ├── app/
 │   │   ├── main.py           # app FastAPI, CORS y /api/health
