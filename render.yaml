@@ -1,0 +1,20 @@
+# Blueprint de Render para el backend (Dashboard → New → Blueprint → este repo).
+# Render solo redespliega cuando cambian archivos dentro de rootDir (backend/).
+services:
+  - type: web
+    name: resumidor-backend
+    runtime: python
+    plan: free # se duerme tras ~15 min sin uso; la primera petición tarda en despertar
+    rootDir: backend
+    buildCommand: pip install uv && uv sync --frozen --no-dev
+    startCommand: .venv/bin/uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12"
+      # Secreta: Render la pide al crear el Blueprint y no queda en el repo.
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      # Origen de GitHub Pages, sin la ruta /resumidor-textos (lista en formato JSON).
+      - key: CORS_ORIGINS
+        value: '["https://fzambran.github.io"]'
