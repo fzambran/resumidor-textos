@@ -297,16 +297,32 @@ Revisa esto en http://localhost:5173:
 4. Al hacer clic en Borrar, todo vuelve a gris y el cursor queda en el cuadro de texto.
 5. Con el backend detenido, aparece un mensaje claro en español. Al descartarlo, el texto se conserva y recupera el foco.
 
-## Producción
+## Fase 6: despliegue en GitHub Pages y Render
 
-```bash
-cd frontend
-VITE_API_URL=https://tu-backend.example.com npm run build   # genera frontend/dist/
-```
+Los dos despliegues salen del mismo repositorio; no hace falta clonarlo ni separarlo.
 
-- Sirve `frontend/dist/` como sitio estático.
-- Ejecuta el backend sin `--reload`: `uv run uvicorn app.main:app --host 0.0.0.0 --port 8000`.
-- Agrega el dominio del frontend a `CORS_ORIGINS` (lista en formato JSON).
+1. **`vite.config.ts`:** `base: process.env.BASE_PATH ?? "/"`. GitHub Pages sirve la app en `/<repo>/`; sin esto, la página carga en blanco. El valor por defecto `/` mantiene `npm run dev` en `localhost:5173`.
+2. **`.github/workflows/deploy-frontend.yml`:** se ejecuta con `push` a `main` que toque `frontend/**` (o a mano con `workflow_dispatch`). Pasos:
+   - `actions/checkout@v7` y `actions/setup-node@v7` con `node-version-file: .nvmrc` y caché de npm.
+   - Falla con un mensaje claro si falta la variable de repo `VITE_API_URL`.
+   - `npm ci`, `npm test` y `npm run build` con `VITE_API_URL` y `BASE_PATH=/${{ github.event.repository.name }}/`.
+   - `actions/upload-pages-artifact@v5` con `frontend/dist` y `actions/deploy-pages@v5`, con permisos `pages: write` e `id-token: write`.
+3. **`render.yaml` (Blueprint) en la raíz:** un servicio `web` de runtime `python` con:
+   - `rootDir: backend`, para que solo se redespliegue cuando cambia el backend.
+   - `buildCommand: pip install uv && uv sync --frozen --no-dev`.
+   - `startCommand: .venv/bin/uvicorn app.main:app --host 0.0.0.0 --port $PORT`, que usa el entorno creado en el build sin depender de `uv` al arrancar.
+   - `healthCheckPath: /api/health`.
+   - Variables: `PYTHON_VERSION` `3.12`, `ANTHROPIC_API_KEY` con `sync: false` (secreta, se ingresa en el panel) y `CORS_ORIGINS` `["https://<usuario>.github.io"]`, solo el dominio.
+4. **Pasos manuales:** crear el Blueprint en Render, crear la variable `VITE_API_URL` en GitHub, elegir *Source: GitHub Actions* en *Settings → Pages* y fijar un límite de gasto en la consola de Anthropic.
+
+Cosas a tener en cuenta:
+
+- **Costo:** el backend queda público y CORS no impide llamadas directas. El límite de gasto es lo mínimo; conviene considerar un límite de peticiones por IP y un modelo más barato.
+- **Plan gratuito de Render:** el servicio se duerme tras unos 15 minutos sin uso y la primera petición tarda en despertarlo.
+- **Claves:** usa una clave de API distinta en local y en Render, para separar el gasto y poder revocar la de producción sin afectar el desarrollo.
+- **Publicación automática:** como cada commit termina en `push` a `main`, todo cambio se publica. Para probar sin publicar, trabaja en una rama.
+
+Para otro hosting, basta con `VITE_API_URL=... npm run build`, servir `frontend/dist/` y ejecutar el backend sin `--reload`, agregando el dominio del frontend a `CORS_ORIGINS`.
 
 ## Orden de commits sugerido
 
@@ -327,5 +343,7 @@ Este orden sigue la historia real del proyecto:
 13. `fix(ui)`: devolver el foco al cuadro de texto al pulsar Borrar.
 14. `docs`: este plan de replicación.
 15. `docs`: enlace al plan desde el README.
+16. `docs`: completar el plan y actualizar el README y `CLAUDE.md` con los cambios de la UI.
+17. `chore(config)`: preparar el despliegue en GitHub Pages y Render.
 
 Los commits 1 a 6 son anteriores al hook `Stop` y no siguen Conventional Commits. Desde el 7 en adelante, sí.

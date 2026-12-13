@@ -87,6 +87,7 @@ Variables disponibles:
 | `SUMMARY_EFFORT` | backend | `low` | Profundidad del razonamiento: `low`, `medium`, `high`, `xhigh`, `max` |
 | `CORS_ORIGINS` | backend | `["http://localhost:5173"]` | Orígenes permitidos para llamar a la API (lista en formato JSON) |
 | `VITE_API_URL` | frontend (build) | vacío | URL del backend en producción; en desarrollo se usa el proxy de Vite |
+| `BASE_PATH` | frontend (build) | `/` | Ruta pública de la app; el workflow de GitHub Pages la fija en `/<repo>/` |
 
 ## Puesta en marcha (desarrollo)
 
@@ -127,7 +128,27 @@ npm test             # Vitest + jsdom + Testing Library
 npm run build        # comprobación de tipos (tsc) + build de producción
 ```
 
-## Build de producción
+## Despliegue
+
+El repositorio está preparado para publicar el frontend en **GitHub Pages** y el backend en **Render**, ambos desde este mismo repo y de forma automática al hacer `push` a `main`.
+
+| Parte | Archivo | Se redespliega cuando cambia |
+|---|---|---|
+| Frontend | `.github/workflows/deploy-frontend.yml` | `frontend/**` o el workflow |
+| Backend | `render.yaml` | `backend/**` |
+
+**Configuración inicial (una sola vez):**
+
+1. **Render:** Dashboard → *New* → *Blueprint* → elige este repositorio. Render lee `render.yaml` y pide el valor de `ANTHROPIC_API_KEY`. Anota la URL del servicio (por ejemplo, `https://resumidor-backend.onrender.com`).
+2. **GitHub:** en *Settings → Secrets and variables → Actions → Variables*, crea la variable `VITE_API_URL` con la URL de Render.
+3. **GitHub Pages:** en *Settings → Pages*, elige *Source: GitHub Actions*. Luego ejecuta el workflow desde la pestaña *Actions* (*Run workflow*) o haz un cambio en `frontend/`.
+4. **Anthropic:** fija un límite de gasto mensual en la consola. El backend queda público y CORS no impide llamadas directas, como las de `curl`.
+
+La app queda en `https://<usuario>.github.io/resumidor-textos/`. Si el usuario o el nombre del repo cambian, actualiza `CORS_ORIGINS` en `render.yaml` (va solo el dominio, sin la ruta).
+
+En el plan gratuito, Render duerme el servicio tras unos 15 minutos sin uso. La primera petición después de eso puede tardar alrededor de un minuto.
+
+**Otro hosting:** `BASE_PATH` (por defecto `/`) fija la ruta pública de la app y `VITE_API_URL`, la URL del backend:
 
 ```bash
 cd frontend
@@ -144,6 +165,8 @@ resumidor-textos/
 ├── .nvmrc                    # versión de Node (22)
 ├── CLAUDE.md                 # guía para trabajar con Claude Code
 ├── .claude/                  # permisos y hook que exige commits documentados
+├── .github/workflows/        # despliegue del frontend en GitHub Pages
+├── render.yaml               # despliegue del backend en Render
 ├── docs/PLAN.md              # plan para replicar el proyecto desde cero
 ├── backend/
 │   ├── app/
